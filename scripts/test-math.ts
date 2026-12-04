@@ -381,3 +381,37 @@ test("local tax and insurance scale with the price", () => {
   near(kept.downPayment, Math.round(us.values.typical * 0.1));
   assert.equal(localLoan(tx) % 5000, 0);
 });
+
+import { createRequire } from "node:module";
+import { scenarios, incomeNeeded, priceSlug, rateSteps, conventional, PAGE_PRICES } from "../src/lib/pricePayment.ts";
+
+test("home price pages: payments by loan type", () => {
+  const rows = scenarios(300_000, 6.5);
+  const [c20, c10, c5, fha, va, usda] = rows;
+  near(c20.pi, 1516.96); // $240k at 6.5%
+  assert.equal(c20.insurance, 0);
+  near(c20.taxIns, (300_000 * 1.6) / 100 / 12); // 1.1% tax + 0.5% insurance
+  assert.ok(c10.insurance > 0 && c5.insurance > c10.insurance, "PMI rises as the down payment falls");
+  near(fha.loan, 289_500 * 1.0175, 0.01); // 3.5% down plus 1.75% upfront MIP
+  near(va.loan, 300_000 * 1.0215, 0.01); // 2.15% first-use funding fee
+  near(usda.loan, 303_000, 0.01); // 1% guarantee fee
+  assert.equal(va.insurance, 0);
+  for (const r of rows) near(r.total, r.pi + r.insurance + r.taxIns, 0.001);
+  assert.equal(usda.caveat, null);
+  assert.ok(scenarios(1_000_000, 6.5)[5].caveat, "USDA is out of reach on a $1M house");
+  assert.ok(scenarios(750_000, 6.5)[3].caveat, "FHA is above the floor limit at $750K");
+  assert.equal(conventional(1_000_000, 20, 6.5).caveat, null); // $800k loan is conforming
+});
+
+test("home price pages: income, slugs and rates", () => {
+  assert.equal(incomeNeeded(2000, 0), 86_000); // 2000 / 0.28 * 12 = 85,714
+  assert.equal(incomeNeeded(2000, 1000), 100_000); // 3000 / 0.36 * 12
+  assert.equal(priceSlug(300_000), "mortgage-payment-on-300k-house");
+  assert.equal(priceSlug(1_000_000), "mortgage-payment-on-1-million-house");
+  assert.deepEqual(rateSteps(6.21), [4.5, 5, 5.5, 6, 6.5, 7, 7.5]);
+  const steps = rateSteps(7.21);
+  assert.ok(steps[0] <= 7.21 - 1 && steps[steps.length - 1] >= 7.21 + 1);
+  // routes.cjs keeps its own list of slugs for the prerender and sitemap.
+  const { routes } = createRequire(import.meta.url)("./routes.cjs");
+  for (const p of PAGE_PRICES) assert.ok(routes.some((r: { path: string }) => r.path === `/${priceSlug(p)}`), `route for ${p}`);
+});

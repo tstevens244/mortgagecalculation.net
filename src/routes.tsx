@@ -1,5 +1,6 @@
 import { ComponentType, lazy } from "react";
 import { states, statePath, type CountyRow } from "./lib/states";
+import { PAGE_PRICES, pricePath } from "./lib/pricePayment";
 
 type PageModule = { default: ComponentType };
 
@@ -43,6 +44,24 @@ function statePage(slug: string): LazyPage {
   );
 }
 
+/** A "mortgage payment on a $300K house" page. */
+function pricePage(price: number): LazyPage {
+  let Bound: ComponentType | null = null;
+  return lazyPage(() =>
+    import("./pages/PricePayment").then((m) => {
+      if (!Bound) {
+        const Page = m.default;
+        Bound = () => <Page price={price} />;
+      }
+      return { default: Bound };
+    }),
+  );
+}
+
+/** Calculators other sites can embed (noindex; see /mortgage-calculator-widget/). */
+const embedPage = (key: "mortgage" | "usda" | "piggyback") =>
+  lazyPage(() => import("./pages/Embed").then((m) => ({ default: m.embeds[key] })));
+
 /** Public pages. Keep in sync with scripts/routes.cjs (prerender, sitemap, SEO check). */
 export const pages: { path: string; Component: LazyPage }[] = [
   { path: "/", Component: lazyPage(() => import("./pages/Index")) },
@@ -78,6 +97,11 @@ export const pages: { path: string; Component: LazyPage }[] = [
   { path: "/fha-vs-conventional-calculator", Component: lazyPage(() => import("./pages/compare/FhaVsConventional")) },
   { path: "/mortgage-points-calculator", Component: lazyPage(() => import("./pages/compare/Points")) },
   { path: "/mortgage-comparison-calculator", Component: lazyPage(() => import("./pages/compare/LoanOffers")) },
+  ...PAGE_PRICES.map((p) => ({ path: pricePath(p).slice(0, -1), Component: pricePage(p) })),
+  { path: "/mortgage-calculator-widget", Component: lazyPage(() => import("./pages/Widget")) },
+  { path: "/embed/mortgage-calculator", Component: embedPage("mortgage") },
+  { path: "/embed/usda-loan-calculator", Component: embedPage("usda") },
+  { path: "/embed/piggyback-loan-calculator", Component: embedPage("piggyback") },
   { path: "/guides", Component: lazyPage(() => import("./pages/GuidesIndex")) },
   { path: "/guides/how-much-house-can-i-afford-by-salary", Component: lazyPage(() => import("./pages/guides/AffordBySalary")) },
   { path: "/guides/mortgage-payment-by-home-price", Component: lazyPage(() => import("./pages/guides/PaymentByPrice")) },

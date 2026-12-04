@@ -11,8 +11,11 @@ import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/formatters";
 import { CONFORMING_LIMIT, CONFORMING_LIMIT_HIGH_COST, LIMITS_YEAR } from "@/lib/loanLimits";
 import { SITE_URL } from "@/lib/site";
+import { averageRate } from "@/lib/marketRates";
+import { HOME_VALUES, formatValueMonth, localCosts, localPrice } from "@/lib/localCosts";
+import { usdaFees } from "@/lib/feeMath";
+import { PAGE_PRICES, pricePath, shortPrice } from "@/lib/pricePayment";
 import {
-  EXAMPLE_RATE,
   HIGH_BASELINE,
   PMI_RATE,
   STATES_INDEX_NAME,
@@ -52,8 +55,22 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
   const Area = area[0].toUpperCase() + area.slice(1);
   const highBaseline = HIGH_BASELINE.has(state.code);
   const baselineLimit = highBaseline ? CONFORMING_LIMIT_HIGH_COST : CONFORMING_LIMIT;
-  const ex20 = examplePayment(state, 20);
-  const ex10 = examplePayment(state, 10);
+  // Current prices (Zillow, monthly) and this week's average rate, rather than the yearly Census median.
+  const costs = localCosts(state.code);
+  const values = costs.values;
+  const rate = averageRate(30);
+  const typical = values.typical;
+  const yearChange = ((values.history[values.history.length - 1] - values.history[0]) / values.history[0]) * 100;
+  const valueMonth = formatValueMonth(HOME_VALUES.asOf);
+  const ex20 = examplePayment(state, 20, typical, rate);
+  const ex10 = examplePayment(state, 10, typical, rate);
+  const entry = examplePayment(state, 0, values.entry, rate);
+  const usda = usdaFees({ price: values.entry, down: 0, ratePercent: rate, financed: true });
+  const usdaTotal = usda.pi + usda.firstMonthly + entry.tax + entry.insurance;
+  const fhaPrice = localPrice(costs, "fha");
+  const jumboPrice = localPrice(costs, "jumbo");
+  // Price pages closest to the typical home, for "payment on a $X house" links.
+  const nearPrices = [...PAGE_PRICES].sort((a, b) => Math.abs(a - typical) - Math.abs(b - typical)).slice(0, 3).sort((a, b) => a - b);
   const insuranceDiff = ((state.insurance - NATIONAL_INSURANCE) / NATIONAL_INSURANCE) * 100;
 
   const sortedCounties = useMemo(() => [...counties].sort((a, b) => a[0].localeCompare(b[0])), [counties]);
@@ -85,8 +102,14 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
       } the national average of ${formatCurrency(NATIONAL_INSURANCE)}. Premiums have risen since, so get quotes for your home.`,
     },
     {
+      q: `How much is a typical home in ${state.name}?`,
+      a: `The typical home in ${state.name} was worth ${formatCurrency(typical)} in ${valueMonth}, ${
+        Math.abs(yearChange) < 0.05 ? "about the same as" : `${Math.abs(yearChange).toFixed(1)}% ${yearChange > 0 ? "more than" : "less than"}`
+      } a year earlier (Zillow Home Value Index). Entry-level homes were around ${formatCurrency(values.entry)} and upper-tier homes around ${formatCurrency(values.upper)}.`,
+    },
+    {
       q: `What is the monthly mortgage payment on a typical ${state.name} home?`,
-      a: `On a ${formatCurrency(ex20.price)} home, the ${state.name} median, with 20% down and a ${EXAMPLE_RATE}% 30-year fixed rate, the payment is about ${formatCurrency(ex20.total)} a month including property tax and insurance. With 10% down it's about ${formatCurrency(ex10.total)}, including PMI.`,
+      a: `On a ${formatCurrency(typical)} home, the typical ${state.name} value, with 20% down and this week's ${rate.toFixed(2)}% average 30-year fixed rate, the payment is about ${formatCurrency(ex20.total)} a month including property tax and insurance. With 10% down it's about ${formatCurrency(ex10.total)}, including PMI.`,
     },
     {
       q: `What is the conforming loan limit in ${state.name} for ${LIMITS_YEAR}?`,
@@ -124,12 +147,16 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
   ];
 
   const title = `${state.name} Mortgage Calculator: Payment With ${state.code} Taxes & Insurance`;
-  const description = `Estimate your ${state.name} mortgage payment with the state's ${pct(state.taxRate)} property tax rate${
+  const description = `Estimate your ${state.name} (${state.code}) mortgage payment with the state's ${pct(state.taxRate)} property tax rate${
     showCounties ? ` or your ${area}'s` : ""
   } and ${formatCurrency(state.insurance)} average home insurance. Free, with an amortization schedule.`;
 
   const stats = [
-    { label: "Median home value", value: formatCurrency(state.medianValue), note: `Owner-occupied homes, ${STATE_DATA_YEAR}` },
+    {
+      label: "Typical home value",
+      value: formatCurrency(typical),
+      note: `${valueMonth}, ${Math.abs(yearChange) < 0.05 ? "flat" : `${yearChange > 0 ? "up" : "down"} ${Math.abs(yearChange).toFixed(1)}%`} in a year`,
+    },
     { label: "Property tax rate", value: pct(state.taxRate), note: `${ordinal(rank)} highest of 50 states and DC` },
     { label: "Median property tax", value: formatCurrency(state.medianTax), note: "Per year" },
     {
@@ -188,7 +215,7 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
             </ul>
 
             <MortgageCalculator
-              initial={{ homePrice: state.medianValue, propertyTaxRate: state.taxRate, homeInsurance: state.insurance }}
+              initial={{ homePrice: typical, propertyTaxRate: state.taxRate, homeInsurance: state.insurance }}
               taxAreas={showCounties ? taxAreas : undefined}
               taxAreaLabel={Area}
             />
@@ -196,8 +223,8 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
             <div className="hub-content page-section">
               <h2>What a typical {state.name} home costs a month</h2>
               <p>
-                For a {formatCurrency(ex20.price)} home, the median value of owner-occupied homes in {state.name}, at a{" "}
-                {EXAMPLE_RATE}% 30-year fixed rate:
+                For a {formatCurrency(typical)} home, the typical value in {state.name}, at this week's {rate.toFixed(2)}%
+                average 30-year fixed rate:
               </p>
               <div className="hub-table-wrap">
                 <table>
@@ -239,11 +266,54 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
                 the loan a year. HOA dues not included. Your rate, tax bill and insurance quote will differ.
               </p>
 
+              <h2>{state.name} home prices and which loan fits</h2>
+              <p>
+                The typical {state.name} home was worth <strong>{formatCurrency(typical)}</strong> in {valueMonth},{" "}
+                {Math.abs(yearChange) < 0.05
+                  ? "about the same as a year earlier"
+                  : `${Math.abs(yearChange).toFixed(1)}% ${yearChange > 0 ? "more" : "less"} than a year earlier`}
+                . Entry-level homes (the lower third of the market) were around {formatCurrency(values.entry)} and upper-tier
+                homes around {formatCurrency(values.upper)}.
+              </p>
+              <ul>
+                {state.code !== "DC" && (
+                <li>
+                  <strong>USDA, 0% down:</strong> an entry-level {formatCurrency(values.entry)} home costs about{" "}
+                  {formatCurrency(usdaTotal)} a month with a <Link to="/usda-loan-calculator/">USDA loan</Link>, including
+                  the guarantee fees, tax and insurance, if it's in an eligible rural or suburban area and your income is
+                  under the limit. Eligibility goes by address, and many small towns and suburbs qualify; see the{" "}
+                  <Link to="/guides/usda-loan-requirements-and-limits/">USDA income limits and requirements</Link>.
+                </li>
+                )}
+                <li>
+                  <strong>FHA, 3.5% down:</strong>{" "}
+                  {fhaPrice < typical
+                    ? `the FHA limit in most ${area === "county" ? "counties" : `${area}s`} caps the price near ${formatCurrency(fhaPrice)}, below the typical home, so check your ${area}'s limit.`
+                    : `a typical home fits under the FHA limit in most ${area === "county" ? "counties" : `${area}s`}.`}{" "}
+                  Estimate it with the <Link to="/fha-loan-calculator/">FHA loan calculator</Link>.
+                </li>
+                <li>
+                  <strong>Jumbo:</strong> with 20% down, homes above about {formatCurrency(Math.ceil(baselineLimit / 0.8 / 5000) * 5000)} need a{" "}
+                  <Link to="/jumbo-loan-calculator/">jumbo loan</Link>
+                  {jumboPrice > values.upper ? ", well above most homes here" : ", within reach of the upper tier here"}.
+                </li>
+              </ul>
+              <p>
+                Payments on nearby prices, with every loan type and the income you need:{" "}
+                {nearPrices.map((p, i) => (
+                  <span key={p}>
+                    {i > 0 && (i === nearPrices.length - 1 ? " and " : ", ")}
+                    <Link to={pricePath(p)}>{shortPrice(p)} house</Link>
+                  </span>
+                ))}
+                .
+              </p>
+
               <h2>{state.name} property taxes</h2>
               <p>
                 {state.name}'s effective property tax rate is <strong>{pct(state.taxRate)}</strong>: the {ordinal(rank)}{" "}
                 highest of the 50 states and DC. The median homeowner pays <strong>{formatCurrency(state.medianTax)}</strong>{" "}
-                a year. On a {formatCurrency(ex20.price)} home, the state rate works out to{" "}
+                a year. On a {formatCurrency(typical)} home, the state rate works out to{" "}
                 {formatCurrency(ex20.tax * 12)} a year, or {formatCurrency(ex20.tax)} a month in your payment.
               </p>
               {showCounties && (
@@ -376,6 +446,13 @@ const StateMortgage = ({ state, counties }: StateMortgageProps) => {
                 Sources
               </h2>
               <ul className="list-disc space-y-1 pl-5">
+                <li>
+                  Typical, entry-level and upper-tier home values:{" "}
+                  <a href={HOME_VALUES.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                    Zillow Home Value Index
+                  </a>
+                  , {valueMonth}. Average rate: Freddie Mac weekly survey.
+                </li>
                 <li>
                   Median home value and property tax: U.S. Census Bureau, American Community Survey {STATE_DATA_YEAR}{" "}
                   1-year estimates (tables B25077, B25103).

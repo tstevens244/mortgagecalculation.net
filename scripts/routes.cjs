@@ -19,6 +19,16 @@ const stateRoutes = fs
     };
   });
 
+// "Mortgage payment on a $300K house" pages. Keep in sync with PAGE_PRICES in src/lib/pricePayment.ts.
+const PRICE_SLUGS = ["200k", "250k", "300k", "350k", "400k", "450k", "500k", "600k", "750k", "1-million"];
+const priceRoutes = PRICE_SLUGS.map((s) => ({
+  path: `/mortgage-payment-on-${s}-house`,
+  sources: ["src/pages/PricePayment.tsx", "src/lib/pricePayment.ts"],
+}));
+
+// Calculators for other sites to embed in an iframe. noindex: the widget page is the one to rank.
+const EMBED_SOURCES = ["src/pages/Embed.tsx"];
+
 const routes = [
   { path: "/", sources: ["src/pages/Index.tsx", "src/components/MortgageCalculator.tsx"] },
   { path: "/conventional-mortgage-calculator", sources: ["src/pages/Conventional.tsx", "src/components/MortgageCalculator.tsx"] },
@@ -52,6 +62,11 @@ const routes = [
   { path: "/mortgage-comparison-calculator", sources: ["src/pages/compare/LoanOffers.tsx", "src/components/compare/LoanOffersCalculator.tsx", "src/lib/compareMath.ts"] },
   { path: "/mortgage-calculator-by-state", sources: ["src/pages/StatesIndex.tsx", "src/lib/states.ts"] },
   ...stateRoutes,
+  ...priceRoutes,
+  { path: "/mortgage-calculator-widget", sources: ["src/pages/Widget.tsx", "src/pages/Embed.tsx"] },
+  { path: "/embed/mortgage-calculator", sources: EMBED_SOURCES, indexed: false },
+  { path: "/embed/usda-loan-calculator", sources: EMBED_SOURCES, indexed: false },
+  { path: "/embed/piggyback-loan-calculator", sources: EMBED_SOURCES, indexed: false },
   { path: "/guides", sources: ["src/pages/GuidesIndex.tsx", "src/lib/guides.ts"] },
   { path: "/guides/how-much-house-can-i-afford-by-salary", sources: ["src/pages/guides/AffordBySalary.tsx", "src/components/GuidePage.tsx"] },
   { path: "/guides/mortgage-payment-by-home-price", sources: ["src/pages/guides/PaymentByPrice.tsx", "src/components/GuidePage.tsx"] },

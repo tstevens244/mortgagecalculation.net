@@ -9,6 +9,7 @@ import RelatedCalculators from "@/components/RelatedCalculators";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import USDACalculator from "@/components/USDACalculator";
 import USDAQualifier from "@/components/USDAQualifier";
+import EmbedPromo from "@/components/EmbedPromo";
 import { calculatorBreadcrumbSchema } from "@/lib/calculators";
 
 const faqs = [
@@ -126,12 +127,21 @@ const USDA = () => {
                 <a href="#usda-qualify" className="text-primary underline-offset-2 hover:underline">
                   see how much you qualify for
                 </a>
+                . Check the{" "}
+                <Link to="/guides/usda-loan-requirements-and-limits/" className="text-primary underline-offset-2 hover:underline">
+                  2026 USDA income limits and requirements
+                </Link>{" "}
+                or work out the{" "}
+                <Link to="/usda-funding-fee-calculator/" className="text-primary underline-offset-2 hover:underline">
+                  USDA funding fee
+                </Link>
                 .
               </p>
               <TrustLine />
             </header>
 
             <USDACalculator />
+            <EmbedPromo name="USDA loan calculator" />
 
             <USDAQualifier />
 
@@ -305,7 +315,7 @@ const USDA = () => {
               <p className="text-muted-foreground leading-relaxed mt-4">
                 Unlike <Link to="/fha-loan-calculator/" className="text-primary hover:underline">FHA loans</Link> where 
                 MIP remains for the life of the loan, USDA's lower fee rates make it one of the most affordable 
-                government-backed loan options. To work out both fees on their own, use the 
+                government-backed loan options. To work out both fees on their own, use the{" "}
                 <Link to="/usda-funding-fee-calculator/" className="text-primary hover:underline">USDA funding fee calculator</Link>.
               </p>
 

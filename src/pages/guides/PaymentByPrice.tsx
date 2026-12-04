@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import GuidePage from "@/components/GuidePage";
 import { formatCurrency } from "@/lib/formatters";
 import { monthlyPayment } from "@/lib/mortgageMath";
+import { PAGE_PRICES, pricePath } from "@/lib/pricePayment";
 
 const RATE = 6.5;
 const TAX = 1.0;
@@ -38,7 +39,7 @@ const faqs = [
 const PaymentByPrice = () => (
   <GuidePage
     slug="mortgage-payment-by-home-price"
-    metaTitle="Mortgage Payment on a $300K House (and $200K to $1M) | Payment Table"
+    metaTitle="Monthly Mortgage Payment by Home Price: $200K to $1M Payment Table"
     description="Monthly mortgage payments for homes from $200,000 to $1 million, with and without taxes and insurance, and how the payment changes with the interest rate."
     faqs={faqs}
     lead={
@@ -67,7 +68,7 @@ const PaymentByPrice = () => (
             const c = cost(p);
             return (
               <tr key={p}>
-                <th scope="row">{formatCurrency(p)}</th>
+                <th scope="row">{PAGE_PRICES.includes(p) ? <Link to={pricePath(p)}>{formatCurrency(p)}</Link> : formatCurrency(p)}</th>
                 <td data-label="Loan">{formatCurrency(c.loan)}</td>
                 <td data-label="Principal and interest">{formatCurrency(c.pi)}</td>
                 <td data-label="With tax and insurance">{formatCurrency(c.total)}</td>
@@ -79,7 +80,8 @@ const PaymentByPrice = () => (
     </div>
     <p className="hub-note">
       30-year fixed at {RATE}%. Property tax {TAX}% and homeowners insurance {INSURANCE}% of the price a year; both vary
-      a lot by location. No PMI (20% down) or HOA dues.
+      a lot by location. No PMI (20% down) or HOA dues. Pick a price for the payment with FHA, VA, USDA and 10% down,
+      the income you need, and the payment in every state.
     </p>
 
     <h2>How the rate changes the payment</h2>

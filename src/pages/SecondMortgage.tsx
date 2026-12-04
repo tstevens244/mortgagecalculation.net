@@ -6,6 +6,7 @@ import TrustLine from "@/components/TrustLine";
 import GuideContents from "@/components/GuideContents";
 import RelatedCalculators from "@/components/RelatedCalculators";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import EmbedPromo from "@/components/EmbedPromo";
 import SecondMortgageCalculator from "@/components/SecondMortgageCalculator";
 import { calculatorBreadcrumbSchema } from "@/lib/calculators";
 import { formatCurrency } from "@/lib/formatters";
@@ -141,6 +142,7 @@ const SecondMortgage = () => {
             </header>
 
             <SecondMortgageCalculator />
+            <EmbedPromo name="piggyback loan calculator" />
 
 
             <RelatedCalculators />

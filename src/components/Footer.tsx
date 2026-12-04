@@ -4,6 +4,7 @@ import { calculatorGroups } from "@/lib/calculators";
 const siteLinks = [
   { to: "/mortgage-calculator-by-state/", label: "Mortgage Calculator by State" },
   { to: "/guides/", label: "Mortgage Guides" },
+  { to: "/mortgage-calculator-widget/", label: "Free Calculator Widget" },
   { to: "/about/", label: "About" },
   { to: "/methodology/", label: "How We Calculate" },
   { to: "/mortgage-assistant/", label: "AI Assistant" },

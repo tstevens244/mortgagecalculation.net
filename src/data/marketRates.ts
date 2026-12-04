@@ -4,17 +4,12 @@ import type { MarketRates } from "../lib/marketRates.ts";
 export const MARKET_RATES: MarketRates = {
   "source": "Freddie Mac Primary Mortgage Market Survey",
   "sourceUrl": "https://www.freddiemac.com/pmms",
-  "asOf": "2026-11-25",
+  "asOf": "2026-12-03",
   "rate30": 7.21,
-  "rate15": 6.54,
-  "prev30": 7.28,
-  "prev15": 6.66,
+  "rate15": 6.5,
+  "prev30": 7.21,
+  "prev15": 6.54,
   "history": [
-    {
-      "date": "2025-12-04",
-      "r30": 6.19,
-      "r15": 5.44
-    },
     {
       "date": "2025-12-11",
       "r30": 6.22,
@@ -269,6 +264,11 @@ export const MARKET_RATES: MarketRates = {
       "date": "2026-11-25",
       "r30": 7.21,
       "r15": 6.54
+    },
+    {
+      "date": "2026-12-03",
+      "r30": 7.21,
+      "r15": 6.5
     }
   ]
 };

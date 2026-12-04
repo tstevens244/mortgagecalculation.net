@@ -102,11 +102,10 @@ export const PMI_RATE = 0.5;
 /** Alaska and Hawaii have a higher baseline conforming limit. */
 export const HIGH_BASELINE = new Set(["AK", "HI"]);
 
-/** Monthly payment on the state's median-value home, as the calculator would show it. */
-export function examplePayment(state: StateInfo, downPercent: number) {
-  const price = state.medianValue;
+/** Monthly payment on a home in the state (the median value unless a price is given), as the calculator would show it. */
+export function examplePayment(state: StateInfo, downPercent: number, price = state.medianValue, rate = EXAMPLE_RATE) {
   const loan = price * (1 - downPercent / 100);
-  const pi = monthlyPayment(loan, EXAMPLE_RATE, 360);
+  const pi = monthlyPayment(loan, rate, 360);
   const tax = (price * state.taxRate) / 100 / 12;
   const insurance = state.insurance / 12;
   const pmi = downPercent < 20 ? (loan * PMI_RATE) / 100 / 12 : 0;

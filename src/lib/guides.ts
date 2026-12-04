@@ -26,7 +26,7 @@ export const guides: GuideInfo[] = [
     title: "Monthly Mortgage Payment by Home Price",
     summary: "The payment on a $200,000 to $1 million home, and how much each rate change adds.",
     published: "2026-11-17",
-    updated: "2026-11-17",
+    updated: "2026-12-03",
     calculators: ["/", "/15-vs-30-year-mortgage-calculator/"],
   },
   {
